@@ -46,14 +46,16 @@ export async function findProduct(handle: string): Promise<Product | null> {
   }
 }
 
-export type Seller = { name: string; policies: ShopInfo["policies"] };
+/** `name` is null when the site is set not to show a seller line. */
+export type Seller = { name: string | null; policies: ShopInfo["policies"] };
 
 /** Seller name and live policy links, or null when Shopify cannot be reached. */
 export async function getSeller(): Promise<Seller | null> {
   if (!storeEnabled()) return null;
   try {
     const shop = await getShopInfo(storefrontConfig());
-    return { name: SITE.shop.sellerName ?? shop.name, policies: shop.policies };
+    const name = SITE.shop.showSellerName ? (SITE.shop.sellerName ?? shop.name) : null;
+    return { name, policies: shop.policies };
   } catch {
     return null;
   }

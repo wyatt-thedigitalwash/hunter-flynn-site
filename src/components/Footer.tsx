@@ -162,7 +162,9 @@ export default async function Footer() {
             Copyright &copy; 2026 Hunter Flynn Music - All Rights Reserved. &copy; Appalachian Soul Music, LLC
             under exclusive license to Nashville Harbor Records &amp; Entertainment, LLC.
           </p>
-          {seller && <p className={`${smallPrintClass} lg:text-right lg:shrink-0`}>Store items sold by {seller.name}.</p>}
+          {seller?.name && (
+            <p className={`${smallPrintClass} lg:text-right lg:shrink-0`}>Store items sold by {seller.name}.</p>
+          )}
         </div>
       </div>
     </footer>

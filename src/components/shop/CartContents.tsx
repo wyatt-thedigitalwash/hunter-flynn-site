@@ -7,7 +7,7 @@ import CartLineItem from "./CartLineItem";
 import { useCart } from "./CartProvider";
 
 export type SellerProps = {
-  name: string;
+  name: string | null;
   policies: {
     terms: ShopPolicy | null;
     refund: ShopPolicy | null;
@@ -103,7 +103,7 @@ export default function CartContents({
           </div>
           <p className="font-adobe text-white/70 text-xs leading-relaxed mt-1">
             Shipping and tax are calculated at checkout.
-            {seller && <> Sold by {seller.name}.</>}
+            {seller?.name && <> Sold by {seller.name}.</>}
           </p>
 
           <form action="/checkout" method="post" className="mt-5">

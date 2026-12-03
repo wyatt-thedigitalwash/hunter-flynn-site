@@ -19,6 +19,12 @@ export const SITE = {
      */
     sellerName: null as string | null,
     /**
+     * Whether to show the "Sold by ..." line on the product page, in the cart
+     * and in the footer. Turned off at the client's request (2026-12-03) while
+     * the seller's name is unconfirmed. The store policy links still show.
+     */
+    showSellerName: false as boolean,
+    /**
      * Products the store returns that must not show on the site. The signed
      * vinyl is hidden at the client's request (2026-12-03) until they say it
      * can go live. Remove a handle here to show it again.
