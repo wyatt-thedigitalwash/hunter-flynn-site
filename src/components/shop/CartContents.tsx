@@ -113,13 +113,23 @@ export default function CartContents({
           </form>
 
           <p className="font-adobe text-white/70 text-[11px] leading-relaxed mt-4">
+            {/* Same arbitration and class-waiver call-out, and the same three
+                links, as the site's Terms notice (consent/TermsGate.tsx). */}
             By selecting Checkout, you agree to our{" "}
             <Link href="/legal/terms" onClick={onNavigate} className={linkClass}>
               Terms &amp; Conditions
             </Link>
+            , which includes your agreement to{" "}
+            <Link href="/legal/terms#section-17" onClick={onNavigate} className={linkClass}>
+              arbitrate any claims
+            </Link>{" "}
+            as well as a{" "}
+            <Link href="/legal/terms#class-action-waiver" onClick={onNavigate} className={linkClass}>
+              waiver of any class action rights
+            </Link>
             {seller?.policies.terms && (
               <>
-                {" "}and the seller&apos;s <PolicyLink policy={seller.policies.terms} label="Terms of Service" />
+                , and to the seller&apos;s <PolicyLink policy={seller.policies.terms} label="Terms of Service" />
               </>
             )}
             . Checkout is completed on Shopify.

@@ -14,6 +14,8 @@ import {
 } from "./consent";
 import { applyConsent } from "./injectScripts";
 import { revokeConsent, scrubDeniedCookies } from "./privacy";
+import { usePathname } from "next/navigation";
+import { isStoreRoute } from "./splashExempt";
 import { useSplashEntered } from "./useSplashEntered";
 
 const NON_NECESSARY: Category[] = ["analytics", "advertising", "functional", "social"];
@@ -25,6 +27,9 @@ function now() {
 
 export default function CookieConsent() {
   const splashEntered = useSplashEntered();
+  const pathname = usePathname();
+  // No splash on store routes, so the banner has nothing to wait for there.
+  const splashClear = splashEntered || isStoreRoute(pathname);
   const [decided, setDecided] = useState(false);
   const [showBanner, setShowBanner] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -117,7 +122,7 @@ export default function CookieConsent() {
     <>
       {/* ── Consent banner (first visit) ──
           Held back until the splash is clear so the two never stack. */}
-      {showBanner && !showModal && splashEntered && (
+      {showBanner && !showModal && splashClear && (
         <div className="fixed inset-x-0 bottom-0 z-[60] p-4 sm:left-auto sm:right-4 sm:max-w-[420px]">
           <div className="border border-text-body/20 bg-background-alt/95 p-4 shadow-2xl backdrop-blur-sm sm:p-6">
             <p className="font-display text-[15px] text-text-accent sm:text-[18px]">We value your privacy</p>

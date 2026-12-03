@@ -8,6 +8,7 @@ import AnchorScroll from "@/components/shared/AnchorScroll";
 import Splash from "@/components/Splash";
 import CartProvider from "@/components/shop/CartProvider";
 import CartDrawer from "@/components/shop/CartDrawer";
+import { SPLASH_EXEMPT_PREFIXES } from "@/components/consent/splashExempt";
 import { isRootsOut } from "@/lib/release";
 import { CART_COUNT_COOKIE, SITE } from "@/lib/site";
 import { getSeller } from "@/lib/store";
@@ -19,7 +20,7 @@ export const revalidate = 3600;
 // Keep in sync with SPLASH_KEY in src/components/Splash.tsx. Read before paint
 // so a visitor who already entered this session never sees the splash flash.
 const SPLASH_KEY = "hf_splash_roots_presave";
-const splashScript = `try{var e=document.documentElement;if(sessionStorage.getItem('${SPLASH_KEY}')){e.classList.add('splash-entered')}else if(location.pathname.indexOf('/legal')===0){e.classList.add('splash-exempt')}}catch(err){}`;
+const splashScript = `try{var e=document.documentElement;if(sessionStorage.getItem('${SPLASH_KEY}')){e.classList.add('splash-entered')}else{var p=location.pathname,x=${JSON.stringify(SPLASH_EXEMPT_PREFIXES)};for(var i=0;i<x.length;i++){if(p===x[i]||p.indexOf(x[i]+'/')===0){e.classList.add('splash-exempt');break}}}}catch(err){}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://hunterflynn.com"),
@@ -112,7 +113,8 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         {/* Splash must be the first child of <body> so it exists on first
-            paint. Shown once per browser session; never on /legal routes. */}
+            paint. Shown once per browser session; never on legal or store
+            routes (see consent/splashExempt.ts). */}
         <Splash released={isRootsOut()} />
         <a href="#main-content" className="skip-nav">
           Skip to main content

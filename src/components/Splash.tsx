@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isSplashExempt } from "@/components/consent/splashExempt";
 import { ROOTS, rootsCopy } from "@/lib/release";
 
 // Versioned so a new campaign re-shows the splash to everyone automatically.
@@ -34,12 +35,13 @@ export default function Splash({ released }: { released: boolean }) {
 
   // The pre-paint script in the root layout handles the first paint. This
   // handles client-side navigation, e.g. clicking the Terms link on the splash
-  // itself. Someone who deep-links to a legal page is exempt but NOT marked as
-  // entered, so reading the Terms is never treated as agreeing to them.
+  // itself. Someone who deep-links to a legal or store page is exempt but NOT
+  // marked as entered, so reading the Terms (or browsing the store) is never
+  // treated as agreeing to them.
   useEffect(() => {
     const root = document.documentElement;
     if (root.classList.contains("splash-entered")) return;
-    root.classList.toggle("splash-exempt", pathname.startsWith("/legal"));
+    root.classList.toggle("splash-exempt", isSplashExempt(pathname));
   }, [pathname]);
 
   const enterSite = () => {

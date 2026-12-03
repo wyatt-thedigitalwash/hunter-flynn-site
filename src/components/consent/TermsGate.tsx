@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { readConsent } from "./consent";
+import { isStoreRoute } from "./splashExempt";
 import { useSplashEntered, markSplashEntered } from "./useSplashEntered";
 
 // Puts the arbitration / class-action-waiver notice in front of the visitor
@@ -42,6 +43,9 @@ export default function TermsGate() {
   const [show, setShow] = useState(false);
 
   const onExempt = pathname.startsWith("/legal");
+  // Store routes have no splash, so the one-time notice shows there too,
+  // without the visitor having entered. Acknowledging it is not "entering".
+  const onStore = isStoreRoute(pathname);
 
   const maybeShow = useCallback(() => {
     // Case A: the escape hatch. Always available, even if they acknowledged on
@@ -56,8 +60,8 @@ export default function TermsGate() {
       setShow(false);
       return;
     }
-    setShow(entered && !!readConsent());
-  }, [entered, onExempt]);
+    setShow((entered || onStore) && !!readConsent());
+  }, [entered, onExempt, onStore]);
 
   useEffect(() => {
     maybeShow();
@@ -100,7 +104,7 @@ export default function TermsGate() {
           .
         </p>
         <button type="button" onClick={dismiss} className="cc-btn cc-btn-primary mt-3 w-full sm:mt-5">
-          {entered ? "Got It" : "Enter Site"}
+          {entered || onStore ? "Got It" : "Enter Site"}
         </button>
       </div>
     </div>

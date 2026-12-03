@@ -32,6 +32,9 @@ export type StorefrontConfig = {
   preorderMetafield?: MetafieldRef;
 };
 
+/** A stretch of description text and whether the store set it bold or italic. */
+export type TextRun = { text: string; bold: boolean; italic: boolean };
+
 export type Money = { amount: string; currencyCode: string };
 
 export type ShopImage = {
@@ -59,6 +62,8 @@ export type Product = {
   productType: string;
   /** Plain-text paragraphs taken from the store's description. */
   description: string[];
+  /** The same paragraphs, keeping only the store's bold and italic. */
+  descriptionRich: TextRun[][];
   availableForSale: boolean;
   featuredImage: ShopImage | null;
   images: ShopImage[];

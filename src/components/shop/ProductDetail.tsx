@@ -61,11 +61,21 @@ export default function ProductDetail({
           <AddToCart productTitle={product.title} variants={product.variants} preorder={product.preorder} />
         </div>
 
-        {product.description.length > 0 && (
+        {product.descriptionRich.length > 0 && (
           <div className="mt-8 flex flex-col gap-3 max-w-[28rem]">
-            {product.description.map((paragraph, i) => (
+            {product.descriptionRich.map((runs, i) => (
               <p key={i} className="font-adobe text-white/85 text-base leading-relaxed">
-                {paragraph}
+                {runs.map((run, j) => {
+                  // Bold and italic are the only formatting carried over from the store.
+                  const className = `${run.bold ? "font-bold text-white" : ""} ${run.italic ? "italic" : ""}`.trim();
+                  return className ? (
+                    <span key={j} className={className}>
+                      {run.text}
+                    </span>
+                  ) : (
+                    run.text
+                  );
+                })}
               </p>
             ))}
           </div>
