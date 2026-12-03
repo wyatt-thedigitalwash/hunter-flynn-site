@@ -30,7 +30,7 @@
 
 ### Logos
 - Nav: public/logos/HunterFlynn_LogoName_White.png
-- Footer: public/logos/HunterFlynn_LogoLocked_White.png
+- Footer: public/logos/HunterFlynn_LogoName_White.png (the plain name logo, same as the nav)
 - Logos must never have a white background behind them
 - Logos must be scaled proportionally, never stretched
 
@@ -46,10 +46,26 @@
 - /music (Music)
 - /shows (Shows)
 - /booking (Booking)
+- /shop, /shop/[handle], /cart (Store)
 
 ## Nav
-Home / Music / About / Shows / Booking
+Home / Music / About / Shows / Shop / Booking, then a cart button
 Logo links to /
+
+## Store
+- Pages: /shop (grid, or a featured layout when there is one product), /shop/[handle], /cart.
+  /checkout redirects to Shopify's hosted checkout
+- Products come from the label's Shopify store through the Storefront API, server-side only.
+  Site-specific settings live in src/lib/site.ts; the shared module is src/lib/shopify (nothing
+  Hunter-specific in it); src/lib/store.ts binds the two
+- Env: SHOPIFY_STORE_DOMAIN, SHOPIFY_STOREFRONT_PRIVATE_TOKEN (optional, preferred),
+  SHOPIFY_STOREFRONT_PUBLIC_TOKEN, SHOPIFY_WEBHOOK_SECRET (unset = webhook route off)
+- The cart id is an httpOnly cookie (hf_cart); hf_cart_count is the header badge
+- No Shopify analytics or pixels. The consent cleanup does not touch Shopify's cookies
+- Ship date and preorder badge show only when the store exposes metafields for them
+  (shipDateMetafield / preorderMetafield in src/lib/site.ts). Never parsed from descriptions
+- The splash gate applies to shop and product links like every other page
+- Requests, legal gaps and test plans: docs/shopify/
 
 ## Videos
 - Desktop hero: https://res.cloudinary.com/dgbiatexy/video/upload/v1782762637/RobbingABank_DesktopV2_lcmdl9.mp4
@@ -159,7 +175,7 @@ Integrations: Laylo + Mailchimp (wired in a later prompt)
 - YouTube: https://www.youtube.com/@hunterflynn
 
 ## Footer
-- Logo: HunterFlynn_LogoLocked_White.png
+- Logo: HunterFlynn_LogoName_White.png
 - Copyright: Copyright © 2026 Hunter Flynn Music - All Rights Reserved.
 - Secondary line: © Borchetta Entertainment Group, LLC d/b/a Big Machine Records
 - Links: Terms | Do Not Sell My Personal Information | Privacy | Cookie Choices

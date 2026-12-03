@@ -7,6 +7,13 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "img.youtube.com",
       },
+      // Shopify product images. Served through the Next.js image optimizer,
+      // so the browser only ever loads them from this site's own origin.
+      {
+        protocol: "https",
+        hostname: "cdn.shopify.com",
+        pathname: "/s/files/**",
+      },
     ],
   },
   async headers() {
@@ -82,9 +89,9 @@ const nextConfig: NextConfig = {
       { source: '/artwork', destination: '/about', permanent: true },
       { source: '/artwork/', destination: '/about', permanent: true },
 
-      // Old site: /merch-1 -> /
-      { source: '/merch-1', destination: '/', permanent: true },
-      { source: '/merch-1/', destination: '/', permanent: true },
+      // Old site: /merch-1 -> /shop
+      { source: '/merch-1', destination: '/shop', permanent: true },
+      { source: '/merch-1/', destination: '/shop', permanent: true },
 
       // Old site: /privacy-policy -> current privacy policy
       { source: '/privacy-policy', destination: '/legal/privacy', permanent: true },

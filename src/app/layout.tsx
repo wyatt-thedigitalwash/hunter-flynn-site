@@ -6,7 +6,11 @@ import CookieConsent from "@/components/consent/CookieConsent";
 import TermsGate from "@/components/consent/TermsGate";
 import AnchorScroll from "@/components/shared/AnchorScroll";
 import Splash from "@/components/Splash";
+import CartProvider from "@/components/shop/CartProvider";
+import CartDrawer from "@/components/shop/CartDrawer";
 import { isRootsOut } from "@/lib/release";
+import { CART_COUNT_COOKIE, SITE } from "@/lib/site";
+import { getSeller } from "@/lib/store";
 
 // Re-render every route at most hourly so the pre-save copy flips to "out now"
 // on release day without a deploy. See src/lib/release.ts.
@@ -81,11 +85,15 @@ const jsonLd = {
   image: "https://hunterflynn.com/og-image.png",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Seller name and policy links for the cart drawer. Cached; null if Shopify
+  // cannot be reached, in which case the drawer simply omits them.
+  const seller = await getSeller();
+
   return (
     // suppressHydrationWarning: the splash script below mutates the class list
     // before React hydrates, so server and client markup intentionally differ.
@@ -110,9 +118,12 @@ export default function RootLayout({
           Skip to main content
         </a>
         <AnchorScroll />
-        <Header />
-        <main id="main-content" className="flex-1">{children}</main>
-        <Footer />
+        <CartProvider countCookie={CART_COUNT_COOKIE}>
+          <Header />
+          <main id="main-content" className="flex-1">{children}</main>
+          <Footer />
+          <CartDrawer seller={seller} maxQuantity={SITE.shop.maxQuantityPerLine} />
+        </CartProvider>
         {/* Cookie consent banner. Shows once per new visitor, persisted in
             localStorage; injects nothing before consent is granted. */}
         <CookieConsent />

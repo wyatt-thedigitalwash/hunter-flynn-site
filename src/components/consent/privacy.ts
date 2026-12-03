@@ -14,11 +14,14 @@ import type { Consent } from "./consent";
 
 // Prefix matches: "_ga" covers "_ga_<id>", "_gcl_" covers every Google Ads cookie.
 // A trailing "$" means an exact name ("_s$" is the cookie "_s" only).
-// Analytics also covers the Shopify Buy Button's storefront analytics cookies.
+// Shopify's cookies are deliberately NOT listed. Shopify tells developers never
+// to read or modify its cookies directly; consent for them is set through
+// Shopify's own Customer Privacy API. This site sets no Shopify cookies at all
+// (the store runs server-side, with no Shopify analytics or pixels).
 // Advertising also covers Audigent (_au_*), Klaviyo (__kla_id) and the Bing,
 // Pinterest, Snap and Reddit pixels a label tag container can add.
 export const CATEGORY_COOKIES = {
-  analytics: ["_ga", "_gid", "_gat", "_shopify_y", "_shopify_s", "_shopify_sa_", "_y$", "_s$"],
+  analytics: ["_ga", "_gid", "_gat"],
   advertising: [
     "_gcl_", "_gac_", "_fbp", "_fbc", "_ttp", "_tt_enable_cookie", "ttcsid",
     "_au_", "__kla_id", "_uetsid", "_uetvid", "_pin_unauth", "_scid", "_rdt_uuid",

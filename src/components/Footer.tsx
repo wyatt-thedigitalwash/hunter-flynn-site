@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import FooterSignup from "@/components/FooterSignup";
 import SubscribeForm from "@/components/SubscribeForm";
 import CookieChoicesLink from "@/components/legal/CookieChoicesLink";
+import { getSeller } from "@/lib/store";
 
 const SOCIALS = [
   {
@@ -60,18 +62,34 @@ const FOOTER_LINKS = [
   { label: "Do Not Sell My Personal Information", href: "/legal/privacy#s10-2" },
 ];
 
-export default function Footer() {
+const listClass = "flex flex-wrap items-baseline justify-center gap-x-5 gap-y-1";
+const linkClass = "font-adobe text-xs text-white transition-opacity duration-200 hover:opacity-70";
+const smallPrintClass = "font-adobe text-[11px] leading-relaxed text-white/50";
+
+export default async function Footer() {
+  // Seller and its policies, linked live from Shopify. Null (and omitted) when
+  // the store is not configured or cannot be reached.
+  const seller = await getSeller();
+  const storeLinks = seller
+    ? [
+        { label: "Shipping", name: "shipping policy", policy: seller.policies.shipping },
+        { label: "Refunds", name: "refund policy", policy: seller.policies.refund },
+        { label: "Terms", name: "terms of service", policy: seller.policies.terms },
+        { label: "Privacy", name: "privacy policy", policy: seller.policies.privacy },
+      ].filter((link) => link.policy)
+    : [];
+
   return (
-    <footer className="bg-black pt-16 pb-8 px-6">
+    <footer className="bg-black pt-16 pb-24 lg:pb-16 px-8 md:px-6">
       <div className="max-w-3xl mx-auto flex flex-col items-center">
         {/* Logo */}
         <Image
-          src="/logos/HunterFlynn_LogoLocked_White.png"
+          src="/logos/HunterFlynn_LogoName_White.png"
           alt="Hunter Flynn"
-          width={200}
-          height={60}
+          width={203}
+          height={45}
           loading="lazy"
-          className="h-[60px] w-auto mb-8"
+          className="h-[45px] w-auto mb-8"
         />
 
         {/* Social icons */}
@@ -91,37 +109,60 @@ export default function Footer() {
         </div>
 
         {/* Subscribe form */}
-        <SubscribeForm />
+        <FooterSignup>
+          <SubscribeForm />
+        </FooterSignup>
+      </div>
 
-        {/* Divider */}
-        <div className="w-full h-px bg-white/20 my-10" />
+      {/* Lower footer: two compact rows across the full page width, on the
+          header's side margins. Links on top, small print underneath. */}
+      <div className="md:mx-6 mt-10 pt-6 border-t border-white/20">
+        <div className="flex flex-col items-center gap-3 lg:flex-row lg:justify-between lg:gap-10">
+          <nav aria-label="Legal">
+            <ul className={listClass}>
+              {FOOTER_LINKS.map((link) => (
+                <li key={link.label}>
+                  <Link href={link.href} className={linkClass}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <CookieChoicesLink className={linkClass} />
+              </li>
+            </ul>
+          </nav>
 
-        {/* Copyright */}
-        <p className="font-adobe text-xs text-white text-center mb-1">
-          Copyright &copy; 2026 Hunter Flynn Music - All Rights Reserved.
-        </p>
-        <p className="font-adobe text-xs text-white text-center mb-6">
-          &copy; Appalachian Soul Music, LLC under exclusive license to Nashville
-          Harbor Records &amp; Entertainment, LLC.
-        </p>
+          {seller && storeLinks.length > 0 && (
+            <nav aria-label="Store policies">
+              <ul className={listClass}>
+                <li aria-hidden="true" className="font-din uppercase tracking-widest text-white/60 text-[11px]">
+                  Store
+                </li>
+                {storeLinks.map((link) => (
+                  <li key={link.label}>
+                    <a
+                      href={link.policy!.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Store ${link.name} (opens in new tab)`}
+                      className={linkClass}
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </div>
 
-        {/* Footer links */}
-        <div className="flex flex-wrap justify-center gap-x-2 gap-y-1">
-          {FOOTER_LINKS.map((link, i) => (
-            <span key={link.label} className="flex items-center">
-              {i > 0 && <span className="text-white/50 text-xs mx-2">|</span>}
-              <Link
-                href={link.href}
-                className="font-adobe text-xs text-white hover:opacity-70 transition-opacity"
-              >
-                {link.label}
-              </Link>
-            </span>
-          ))}
-          <span className="flex items-center">
-            <span className="text-white/50 text-xs mx-2">|</span>
-            <CookieChoicesLink className="font-adobe text-xs text-white hover:opacity-70 transition-opacity" />
-          </span>
+        <div className="mt-3 flex flex-col items-center gap-1 text-center lg:flex-row lg:justify-between lg:gap-10 lg:text-left">
+          <p className={smallPrintClass}>
+            Copyright &copy; 2026 Hunter Flynn Music - All Rights Reserved. &copy; Appalachian Soul Music, LLC
+            under exclusive license to Nashville Harbor Records &amp; Entertainment, LLC.
+          </p>
+          {seller && <p className={`${smallPrintClass} lg:text-right lg:shrink-0`}>Store items sold by {seller.name}.</p>}
         </div>
       </div>
     </footer>
