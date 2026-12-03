@@ -1,0 +1,15 @@
+{
+  "name": "rivet-eval",
+  "private": true,
+  "type": "module",
+  "description": "Scores the restyled Rivet signup widget against the original footer form design",
+  "scripts": {
+    "eval": "node harness.mjs",
+    "eval:live": "node harness.mjs --live"
+  },
+  "devDependencies": {
+    "pixelmatch": "^7.1.0",
+    "playwright": "^1.57.0",
+    "pngjs": "^7.0.0"
+  }
+}

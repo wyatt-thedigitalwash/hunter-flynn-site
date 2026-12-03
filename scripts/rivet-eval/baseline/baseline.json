@@ -1,0 +1,78 @@
+{
+  "desktop": {
+    "formWidth": 768,
+    "columns": 2,
+    "colGap": 16,
+    "rowGap": 16,
+    "input": {
+      "height": 46,
+      "bg": "rgb(0, 0, 0)",
+      "borderColor": "rgb(255, 255, 255)",
+      "borderWidth": "1px",
+      "radius": "0px",
+      "fontFamily": "AdobeClean, sans-serif",
+      "fontSize": "14px",
+      "color": "rgb(255, 255, 255)",
+      "paddingLeft": "12px",
+      "placeholderColor": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)"
+    },
+    "button": {
+      "height": 44,
+      "widthRatio": 1,
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(0, 0, 0)",
+      "fontFamily": "din-1451-engschrift, sans-serif",
+      "fontSize": "14px",
+      "textTransform": "uppercase",
+      "letterSpacing": "1.4px",
+      "radius": "0px",
+      "gapAbove": 16
+    },
+    "consent": {
+      "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.4)",
+      "fontSize": "12px",
+      "lineHeight": "19.5px",
+      "textAlign": "center",
+      "fontFamily": "AdobeClean, sans-serif",
+      "gapAbove": 16
+    }
+  },
+  "mobile": {
+    "formWidth": 342,
+    "columns": 1,
+    "colGap": 0,
+    "rowGap": 16,
+    "input": {
+      "height": 46,
+      "bg": "rgb(0, 0, 0)",
+      "borderColor": "rgb(255, 255, 255)",
+      "borderWidth": "1px",
+      "radius": "0px",
+      "fontFamily": "AdobeClean, sans-serif",
+      "fontSize": "14px",
+      "color": "rgb(255, 255, 255)",
+      "paddingLeft": "12px",
+      "placeholderColor": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)"
+    },
+    "button": {
+      "height": 44,
+      "widthRatio": 1,
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(0, 0, 0)",
+      "fontFamily": "din-1451-engschrift, sans-serif",
+      "fontSize": "14px",
+      "textTransform": "uppercase",
+      "letterSpacing": "1.4px",
+      "radius": "0px",
+      "gapAbove": 16
+    },
+    "consent": {
+      "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.4)",
+      "fontSize": "12px",
+      "lineHeight": "19.5px",
+      "textAlign": "center",
+      "fontFamily": "AdobeClean, sans-serif",
+      "gapAbove": 16
+    }
+  }
+}

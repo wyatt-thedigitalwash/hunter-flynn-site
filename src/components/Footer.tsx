@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import SubscribeForm from "@/components/SubscribeForm";
+import RivetSignup from "@/components/rivet/RivetSignup";
+import { RIVET_SIGNUP_WIDGET_ID } from "@/lib/rivet";
 import CookieChoicesLink from "@/components/legal/CookieChoicesLink";
 
 const SOCIALS = [
@@ -91,7 +92,7 @@ export default function Footer() {
         </div>
 
         {/* Subscribe form */}
-        <SubscribeForm />
+        <RivetSignup widgetId={RIVET_SIGNUP_WIDGET_ID} />
 
         {/* Divider */}
         <div className="w-full h-px bg-white/20 my-10" />
