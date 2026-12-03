@@ -1,187 +1,193 @@
 "use client";
 
-// Rivet inline signup widget, restyled to match the site.
+// Rivet inline signup widget, restyled to match the site's own form design.
+// Shared across the label sites (canonical copy: client-sites/_rivet-eval/template).
 //
-// How Rivet's embed works (inline_signup.js):
-//   1. The script reads document.currentScript.parentElement, fetches the
-//      widget config, then appends a new <div> host to that parent.
-//   2. It attaches an OPEN shadow root to the host, appends a <style> whose
-//      text @imports Google Fonts (Inter), and renders the form with Preact.
+// How Rivet's embed (cdn.rivetapp.co/widgets/inline_signup.js) works:
+//   1. It reads document.currentScript.parentElement, fetches the widget config
+//      and appends <link data-rivet-font> tags for the dashboard fonts to
+//      document.head.
+//   2. It appends a host <div> to that parent, attaches an OPEN shadow root,
+//      appends a <style> (Tailwind build + a Google Fonts @import) and renders
+//      the form with Preact. Dashboard colors, sizes and fonts arrive as inline
+//      style="" attributes.
 // React never executes a <script> written in JSX, so the tag is injected here.
 //
-// Before Rivet renders, two instance-level hooks (no global prototypes are
-// touched) catch the host as it is appended to OUR container:
-//   - the host's attachShadow, so the brand sheet is adopted into the shadow
-//     root before the first paint (no flash of Rivet's default styling)
-//   - the shadow root's first <style>, so the Google Fonts @import is dropped
-//     (the CSP blocks it anyway, and it would leak visitor IPs to Google)
-// A MutationObserver is the fallback if Rivet changes its internals.
+// What this component adds, all before the first paint:
+//   - drops the dashboard font downloads and the Google Fonts @import (the site
+//     sets its own fonts, and they are extra third-party requests)
+//   - tags Rivet's parts with stable data-dw="..." roles, so the theme never
+//     depends on Rivet's utility classes
+//   - adopts the base sheet + the site theme INTO the shadow root
+//   - replaces the dashboard placeholders with the site's own, and gives every
+//     control an accessible name
+// The fine print (consent text) Rivet serves is never hidden or rewritten.
 
 import { useEffect, useRef, useState } from "react";
-import { RIVET_THEME_CSS } from "./rivetTheme";
+import { applyTheme, decorate, filterRivetFontLinks, flattenHost, stripFontImport } from "./rivetDom";
 
 const RIVET_CDN = "https://cdn.rivetapp.co/widgets/inline_signup.js";
+// Rivet renders nothing and reports nothing when the widget id is unknown or
+// the script is blocked, so give up after a while and show the fallback.
 const LOAD_TIMEOUT_MS = 15000;
 
-type Status = "loading" | "ready" | "failed";
+export type RivetField = "first_name" | "last_name" | "email" | "phone" | "zip" | "country";
+export type RivetView = "loading" | "form" | "verify" | "success" | "other" | "failed";
 
-function buildSheet(): CSSStyleSheet | null {
-  try {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(RIVET_THEME_CSS);
-    return sheet;
-  } catch {
-    return null; // constructable stylesheets unsupported: <style> fallback
-  }
+export interface RivetSignupOptions {
+  /** "sr-only" keeps Rivet's labels for screen readers only (placeholder-style forms). */
+  labels?: "visible" | "sr-only";
+  /** Rivet's own title/subtitle on the form step. Hide it when the page has its heading. */
+  header?: "visible" | "hidden";
+  /** Site placeholders, keyed by field. Omit a field to keep Rivet's; "" clears it. */
+  placeholders?: Partial<Record<RivetField, string>>;
+  /** Appended to the placeholder of a required field (Rivet marks them with "*"). */
+  requiredMark?: string;
+  /**
+   * Exact fine-print link URLs to replace, e.g. a policy URL saved in the Rivet
+   * dashboard that has since moved. Only the href changes, never the wording.
+   */
+  linkFixes?: Record<string, string>;
 }
 
-function themeShadowRoot(root: ShadowRoot) {
-  if (root.querySelector("style[data-hf-theme]")) return;
-  const sheet = buildSheet();
-  if (sheet && "adoptedStyleSheets" in root) {
-    if (root.adoptedStyleSheets.some((s) => (s as CSSStyleSheet & { hf?: true }).hf)) return;
-    (sheet as CSSStyleSheet & { hf?: true }).hf = true;
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-    // Marker so the fallback path can tell the root is already themed.
-    const marker = document.createElement("style");
-    marker.setAttribute("data-hf-theme", "");
-    root.appendChild(marker);
-    return;
-  }
-  const style = document.createElement("style");
-  style.setAttribute("data-hf-theme", "");
-  style.textContent = RIVET_THEME_CSS;
-  root.appendChild(style);
+interface Props extends RivetSignupOptions {
+  widgetId: string;
+  /** Site theme CSS (custom properties + layout), applied after the base sheet. */
+  theme: string;
+  onViewChange?: (view: RivetView) => void;
+  className?: string;
+  /** Classes on the wrapper while the widget loads (reserve its height). */
+  loadingClassName?: string;
+  /** Classes on the message shown if the widget fails to load. */
+  fallbackClassName?: string;
 }
 
-// Matches the whole statement, including the quoted URL, which itself contains
-// semicolons (family=Inter:wght@400;500;600;700), so it cannot stop at ";".
-const GOOGLE_FONTS_IMPORT =
-  /@import\s+(?:url\(\s*)?(["'])https:\/\/fonts\.googleapis\.com\/[^"']*\1\s*\)?[^;"']*;/g;
+/* -------------------------------------------------------------- component */
 
-function withoutFontImport(css: string): string {
-  const stripped = css.replace(GOOGLE_FONTS_IMPORT, "");
-  // Only use the result if exactly the import went away (never mangle the sheet).
-  return stripped.includes("fonts.googleapis.com") ? css : stripped;
-}
-
-// Strip the Google Fonts @import from the first <style> Rivet puts in the root.
-function stripFontImport(root: ShadowRoot) {
-  const nativeAppend = root.appendChild;
-  root.appendChild = function <T extends Node>(this: ShadowRoot, node: T): T {
-    if (node instanceof HTMLStyleElement && !node.hasAttribute("data-hf-theme")) {
-      const desc = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
-      if (desc?.set && desc.get) {
-        Object.defineProperty(node, "textContent", {
-          configurable: true,
-          get: desc.get,
-          set(value: string | null) {
-            desc.set!.call(this, value ? withoutFontImport(value) : value);
-          },
-        });
-      }
-      // Only the first style matters; hand appendChild back to the prototype.
-      delete (root as { appendChild?: unknown }).appendChild;
-    }
-    return nativeAppend.call(this, node) as T;
-  };
-}
-
-function hookHost(host: HTMLElement) {
-  // Rivet gives the host a 10px radius and overflow:auto, which would clip
-  // the phone/country dropdowns. The form sits flush in the footer instead.
-  host.style.borderRadius = "0";
-  host.style.overflow = "visible";
-  host.style.width = "100%";
-  if (host.shadowRoot) {
-    themeShadowRoot(host.shadowRoot);
-    return;
-  }
-  const nativeAttach = host.attachShadow;
-  host.attachShadow = function (this: HTMLElement, init: ShadowRootInit) {
-    const root = nativeAttach.call(this, init);
-    try {
-      stripFontImport(root);
-      themeShadowRoot(root);
-    } catch {
-      /* fall through to the MutationObserver path */
-    }
-    delete (host as { attachShadow?: unknown }).attachShadow;
-    return root;
-  };
-}
-
-export default function RivetSignup({ widgetId }: { widgetId: string }) {
+export default function RivetSignup({
+  widgetId,
+  theme,
+  labels = "sr-only",
+  header = "hidden",
+  placeholders,
+  requiredMark = "*",
+  linkFixes,
+  onViewChange,
+  className = "",
+  loadingClassName = "min-h-[420px]",
+  fallbackClassName = "",
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<Status>("loading");
+  const [view, setView] = useState<RivetView>("loading");
+  const opts = useRef({ labels, header, placeholders, requiredMark, linkFixes });
+  opts.current = { labels, header, placeholders, requiredMark, linkFixes };
+  const viewCb = useRef(onViewChange);
+  viewCb.current = onViewChange;
+
+  useEffect(() => {
+    viewCb.current?.(view);
+  }, [view]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    filterRivetFontLinks();
 
-    const isHost = (n: Node): n is HTMLDivElement =>
-      n instanceof HTMLDivElement && n.parentElement === container;
-
-    // Hook #1: Rivet appends its host via parent.appendChild(host).
-    const nativeAppend = container.appendChild;
-    container.appendChild = function <T extends Node>(this: HTMLDivElement, node: T): T {
-      const result = nativeAppend.call(this, node) as T;
-      if (isHost(node)) {
-        try {
-          hookHost(node);
-        } catch {
-          /* MutationObserver below still themes it */
-        }
-      }
-      return result;
+    const observers: MutationObserver[] = [];
+    const watch = (root: ShadowRoot) => {
+      if (root.host.hasAttribute("data-dw-watched")) return;
+      root.host.setAttribute("data-dw-watched", "");
+      const run = () => {
+        const v = decorate(root, opts.current);
+        if (v) setView(v);
+      };
+      const mo = new MutationObserver(run);
+      mo.observe(root, { childList: true, subtree: true, characterData: true });
+      observers.push(mo);
+      run();
     };
 
-    // Fallback + readiness: theme any host that shows up, flag when rendered.
-    const observer = new MutationObserver(() => {
+    const hook = (host: HTMLElement) => {
+      flattenHost(host);
+      if (host.shadowRoot) {
+        applyTheme(host.shadowRoot, theme);
+        watch(host.shadowRoot);
+        return;
+      }
+      const native = host.attachShadow;
+      host.attachShadow = function (this: HTMLElement, init: ShadowRootInit) {
+        const root = native.call(this, init);
+        try {
+          stripFontImport(root);
+          applyTheme(root, theme);
+          watch(root);
+        } catch {
+          /* the MutationObserver below still themes it */
+        }
+        delete (host as { attachShadow?: unknown }).attachShadow;
+        return root;
+      };
+    };
+
+    // Rivet appends its host with parent.appendChild(host): catch it there.
+    const nativeAppend = container.appendChild;
+    container.appendChild = function <T extends Node>(this: HTMLDivElement, node: T): T {
+      if (node instanceof HTMLDivElement) {
+        try {
+          hook(node);
+        } catch {
+          /* fallback below */
+        }
+      }
+      return nativeAppend.call(this, node) as T;
+    };
+
+    // Fallback if Rivet ever mounts differently.
+    const outer = new MutationObserver(() => {
       for (const child of Array.from(container.children)) {
         if (child instanceof HTMLDivElement && child.shadowRoot) {
-          themeShadowRoot(child.shadowRoot);
-          child.style.borderRadius = "0";
-          child.style.overflow = "visible";
-          setStatus("ready");
+          flattenHost(child);
+          applyTheme(child.shadowRoot, theme);
+          watch(child.shadowRoot);
         }
       }
     });
-    observer.observe(container, { childList: true });
+    outer.observe(container, { childList: true });
 
     const script = document.createElement("script");
     script.src = `${RIVET_CDN}?id=${encodeURIComponent(widgetId)}`;
     script.async = true;
-    script.onerror = () => setStatus("failed");
+    script.onerror = () => setView("failed");
     container.appendChild(script);
 
-    // Rivet renders nothing (and reports nothing) when the widget id is
-    // unknown or unpublished, so stop reserving space after a while.
     const timeout = window.setTimeout(() => {
-      setStatus((s) => (s === "loading" ? "failed" : s));
+      setView((v) => (v === "loading" ? "failed" : v));
     }, LOAD_TIMEOUT_MS);
 
     return () => {
       window.clearTimeout(timeout);
-      observer.disconnect();
+      outer.disconnect();
+      observers.forEach((mo) => mo.disconnect());
       delete (container as { appendChild?: unknown }).appendChild;
       container.replaceChildren();
     };
-  }, [widgetId]);
+  }, [widgetId, theme]);
 
   return (
-    <div
-      className={`w-full mb-4 ${
-        status === "loading" ? "min-h-[470px] md:min-h-[300px]" : ""
-      }`}
-      aria-busy={status === "loading"}
-    >
+    <div className={`w-full ${view === "loading" ? loadingClassName : ""} ${className}`} aria-busy={view === "loading"}>
       <div
         ref={containerRef}
         id={`rivet-inline-signup-${widgetId}`}
-        data-rivet-status={status}
-        className="w-full"
+        data-rivet-view={view}
+        role={view === "success" ? "status" : undefined}
+        aria-live={view === "success" ? "polite" : undefined}
+        className={`w-full transition-opacity duration-300 ${view === "loading" ? "opacity-0" : "opacity-100"}`}
       />
+      {view === "failed" && (
+        <p className={fallbackClassName}>
+          The signup form did not load. Please refresh the page, or try again later.
+        </p>
+      )}
     </div>
   );
 }

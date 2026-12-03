@@ -86,9 +86,9 @@ const nextConfig: NextConfig = {
       { source: '/merch-1', destination: '/', permanent: true },
       { source: '/merch-1/', destination: '/', permanent: true },
 
-      // Old site: /privacy-policy -> Big Machine Records privacy
-      { source: '/privacy-policy', destination: 'https://www.bigmachinerecords.com/privacy', permanent: true },
-      { source: '/privacy-policy/', destination: 'https://www.bigmachinerecords.com/privacy', permanent: true },
+      // Old site: /privacy-policy -> current privacy policy
+      { source: '/privacy-policy', destination: '/legal/privacy', permanent: true },
+      { source: '/privacy-policy/', destination: '/legal/privacy', permanent: true },
 
       // Old site: /terms-and-conditions -> Big Machine Records terms
       { source: '/terms-and-conditions', destination: 'https://www.bigmachinerecords.com/terms', permanent: true },
